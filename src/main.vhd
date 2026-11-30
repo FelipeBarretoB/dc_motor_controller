@@ -20,10 +20,18 @@ architecture Behavioral of MotorController is
     -- Sampling timer for PmodENC debouncing
     signal positiveValue  : STD_LOGIC :='1';
 
+    -- 1Khz clock pulse
+    signal clk_1kHz : STD_LOGIC := '0';
+
     -- Internal BCD counter registers (0 to 9)
-    signal cnt1_reg       : UNSIGNED(3 downto 0) := (others => '0');
-    signal cnt2_reg       : UNSIGNED(3 downto 0) := (others => '0');
+    -- This are for the rotary encoder
+    signal cnt1_reg_rot   : UNSIGNED(3 downto 0) := (others => '0');
+    signal cnt2_reg_rot   : UNSIGNED(3 downto 0) := (others => '0');
     signal cnt_dir        : SIGNED(8 downto 0) := (others => '0');
+
+    -- This are for the motor encoder
+    signal cnt1_reg_motor : UNSIGNED(3 downto 0) := (others => '0');
+    signal cnt2_reg_motor : UNSIGNED(3 downto 0) := (others => '0');
 begin
 
     LED <= STD_LOGIC_VECTOR(cnt_dir); -- to show the if the sum is working 
@@ -37,24 +45,49 @@ begin
             reset => reset,
             A => A,
             B => B, 
-            cnt1 => cnt1_reg,
-            cnt2 => cnt2_reg,
+            cnt1 => cnt1_reg_rot,
+            cnt2 => cnt2_reg_rot,
             cnt => cnt_dir,
             positiveValue => positiveValue
         );
 
     U_DISPLAY : entity work.DisplayController
-        generic map(
-            DIV_LIMIT => 12_499
-        )
         port map (
             clk => clk,
             reset => reset,
-            cnt1 => cnt1_reg,
-            cnt2 => cnt2_reg,
+            cnt1 => cnt1_reg_rot,
+            cnt2 => cnt2_reg_rot,
+            cnt1_motor => cnt1_reg_motor,
+            cnt2_motor => cnt2_reg_motor,
             AN => AN,
             seg => seg,
-            positiveValue => positiveValue
+            positiveValue => positiveValue,
+            clock_1kHz => clk_1kHz
+        );
+
+    U_MOTOR_ENCODER : entity work.MotorEncController
+        generic map(
+            CONUTS_FOR_REV => 524,
+            SAMPLE_TIME => 9_999_999
+        )
+        port map(
+            clk => clk,
+            reset => reset,
+            A => Am,
+            B => Bm,
+            cnt1 => cnt1_reg_motor,
+            cnt2 => cnt2_reg_motor,
+            speed => unsigned(cnt_dir(3 downto 0))
+        );
+
+    U_CLOCK_DIVIDER : entity work.ClockDivider
+        generic map(
+            DIV_LIMIT => 49_999
+        )
+        port map(
+            clk => clk,
+            reset => reset,
+            clk_out => clk_1kHz
         );
 
 end Behavioral;
