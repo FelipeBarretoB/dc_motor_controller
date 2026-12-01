@@ -23,7 +23,7 @@ begin
       clk_count   <= 0;
       clk_out_reg <= '0';
     elsif rising_edge(clk) then
-      if clk_count = DIV_LIMIT then
+      if clk_count = DIV_LIMIT then 
         clk_count   <= 0;
         clk_out_reg <= '1'; -- Toggle pulse for one clock cycle
       else
