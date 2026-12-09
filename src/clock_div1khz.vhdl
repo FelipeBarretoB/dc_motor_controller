@@ -2,7 +2,7 @@ library IEEE;
 use IEEE.STD_LOGIC_1164.all;
 use IEEE.NUMERIC_STD.all;
 
-entity ClockDivider is
+entity ClockDivider1khz is
   generic (
     DIV_LIMIT : integer := 99_999 -- 10000 cycles at 100 MHz = 1 kHz clock output
   );
@@ -11,9 +11,9 @@ entity ClockDivider is
     reset   : in std_logic; -- Active-low asynchronous reset ('0')
     clk_out : out std_logic -- Divided clock output
   );
-end ClockDivider;
+end ClockDivider1khz;
 
-architecture Behavioral of ClockDivider is
+architecture Behavioral of ClockDivider1khz is
   signal clk_count   : integer range 0 to DIV_LIMIT := 0;
   signal clk_out_reg : std_logic                    := '0';
 begin

@@ -5,11 +5,11 @@ use IEEE.NUMERIC_STD.all;
 entity MotorEncController is
   generic (
     --COUNTS_FOR_REV : integer := 524;
-    CONSTANT_SPEED : integer := 1173; -- 1173/1024 = 1.146484375 rev/s. Okay, so bit a of a problem. 
+    CONSTANT_SPEED : integer := 1173; -- 1173/1024 = 1.146484375 rev/s. 
     --So, bit of a problem with the variable CONSTANT_SPEED and COUNTS_FOR_REV. Shortly, division bad. For the original COUNTS_FOR_REV we would have to do 600/524, (because we are sampling  every 100ms and we want RPMS)
     --However, that division (aparently) is very costly in VHDL. So, we are doing that division before hand which around 1.146484375 rev/s. 
     --Then we multiply by 1024 to avoid floating point numbers. So, we have 1173/1024 rev/s.
-    --So when we are doing the sample, we only need to divide by 1024, which is a poSo, we are multiplying by 1173 and dividing by 1024 to get the same result.wer of 2, so it makes it easier for the FPGA to do the division.
+    --So when we are doing the sample, we only need to divide by 1024, which is a power of 2, so it is easier to do in VHDL.
     --If the sampling speed is no longer 100ms, then this have to be changed.
 
     SAMPLE_TIME : integer := 99 -- counts to 100ms 
