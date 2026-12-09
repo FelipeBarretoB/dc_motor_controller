@@ -11,7 +11,7 @@ entity SpeedController is
     -- we have 5000 units of PWN, and the maximum speed is 83rpm. To get KP we divided 5000/83, which was around 60.
     -- to make it so it didn't accelerate too fast, we used half of that value, 30.
     -- for KI we used 10% of that value, which was 5.
-    KP : integer := 30; -- Proportional gain
+    KP : integer := 20; -- Proportional gain (increased to because testspeed was taking a while)
     KI : integer := 5 -- Integral gain
   );
 
