@@ -132,11 +132,11 @@ begin
 
     -- Test 1: Turn knob 15 steps clockwise (+15 RPM)
     turn_rotary(clicks => 15, clockwise => true);
-    wait for 1200 ms; -- Wait for 8 PI cycles to act and accelerate the motor
+    wait for 5000 ms; -- Wait for 8 PI cycles to act and accelerate the motor
 
     -- Test 2: Abrupt reversal to -15 RPM (30 steps counter-clockwise)
     turn_rotary(clicks => 30, clockwise => false);
-    wait for 260 ms; -- Observe coasting deceleration down to 0 RPM and reverse startup
+    wait for 5000 ms; -- Observe coasting deceleration down to 0 RPM and reverse startup
 
     wait;
   end process;
