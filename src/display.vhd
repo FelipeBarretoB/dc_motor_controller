@@ -107,7 +107,7 @@ begin
       seg3 <= "11111111";
     end if;
   end process;
-  
+
   process (currentdir)
   begin
     if currentdir /= '1' then

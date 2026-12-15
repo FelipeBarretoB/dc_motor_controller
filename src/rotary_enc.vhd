@@ -8,13 +8,13 @@ entity RotaryEncController is
     DEBOUNCE_LIMIT : integer := 25_000
   );
   port (
-    clk           : in std_logic; -- 100 MHz system clock
-    reset         : in std_logic; -- Active-low asynchronous reset ('0')
-    A             : in std_logic; -- PmodENC channel A
-    B             : in std_logic; -- PmodENC channel B
-    cnt1          : out UNSIGNED(3 downto 0) := (others => '0');
-    cnt2          : out UNSIGNED(3 downto 0) := (others => '0');
-    cnt_sum       : out UNSIGNED(6 downto 0) := (others => '0'); -- Wanted speed of the motor, which is the sum of cnt1 and cnt2. This is used to control the speed of the motor. Not signed
+    clk     : in std_logic; -- 100 MHz system clock
+    reset   : in std_logic; -- Active-low asynchronous reset ('0')
+    A       : in std_logic; -- PmodENC channel A
+    B       : in std_logic; -- PmodENC channel B
+    cnt1    : out UNSIGNED(3 downto 0) := (others => '0');
+    cnt2    : out UNSIGNED(3 downto 0) := (others => '0');
+    cnt_sum : out UNSIGNED(6 downto 0) := (others => '0'); -- Wanted speed of the motor, which is the sum of cnt1 and cnt2. This is used to control the speed of the motor. Not signed
     --cnt_dir       : out SIGNED(8 downto 0)   := (others => '0'); -- Wanted speed of the motor, signed, to determine the direction.
     positiveValue : out std_logic
   );
@@ -44,9 +44,9 @@ begin
   cnt_dir_reg <= - cnt_sum_reg when dir = '0' else
     cnt_sum_reg;
 
-  cnt1          <= cnt1_reg;
-  cnt2          <= cnt2_reg;
-  cnt_sum       <= resize(cnt2_reg * 10 + cnt1_reg, 7);
+  cnt1    <= cnt1_reg;
+  cnt2    <= cnt2_reg;
+  cnt_sum <= resize(cnt2_reg * 10 + cnt1_reg, 7);
   --cnt_dir       <= cnt_dir_reg;
   positiveValue <= dir;
 

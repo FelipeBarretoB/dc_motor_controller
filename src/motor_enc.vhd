@@ -30,33 +30,35 @@ end MotorEncController;
 
 architecture Behavioral of MotorEncController is
 
-  signal A_sync             : std_logic_vector(1 downto 0)   := (others => '0');
-  signal A_prev             : std_logic                      := '0';
-  signal A_edge             : std_logic                      := '0';
-  
-  signal B_sync             : std_logic_vector(1 downto 0)   := (others => '0');
-  signal B_prev             : std_logic                      := '0';
-  signal B_edge             : std_logic                      := '0';
-  
-  signal sample_timer       : integer range 0 to SAMPLE_TIME := 0;
-  signal speed_reg          : UNSIGNED(6 downto 0)           := (others => '0');
+  signal A_sync : std_logic_vector(1 downto 0) := (others => '0');
+  signal A_prev : std_logic                    := '0';
+  signal A_edge : std_logic                    := '0';
+
+  signal B_sync : std_logic_vector(1 downto 0) := (others => '0');
+  signal B_prev : std_logic                    := '0';
+  signal B_edge : std_logic                    := '0';
+
+  signal sample_timer : integer range 0 to SAMPLE_TIME := 0;
+  signal speed_reg    : UNSIGNED(6 downto 0)           := (others => '0');
   -- We use 7 bits, because in theory we should only be able to get a maximum of 83 pulses in 100ms.
   -- Because, if the max speed of the motor is 83rpm, we can calculate the maximum number of pulses in 100ms as follows:
   -- 83(revs)/60s * 0.05s * 2096(pulses/rev) = 72.4 pulses. So, we should be able to get a maximum of 83 pulses in 50ms.
   -- So we only need 7 bits
-  
+
 begin
 
-  A_edge <= '1' when (A_sync(1) /= A_prev) else '0';
-    
-  B_edge <= '1' when (B_sync(1) /= B_prev) else '0';
+  A_edge <= '1' when (A_sync(1) /= A_prev) else
+    '0';
+
+  B_edge <= '1' when (B_sync(1) /= B_prev) else
+    '0';
   -- As we are now using both falling and rising edges, we can use the code above
   -- In this case, we sample at each clk rising edge to get *_prev and *_sync, then we check if
   -- they are different, if they're different, we now some edge happened and we have to count it
   -- If they're the same, no edge has happened so we do not count
 
   process (clk, reset)
-    variable cnt    :integer range 0 to 511 := 0; -- we use a variable, as variables do instantly change (unlike signals)
+    variable cnt : integer range 0 to 511 := 0; -- we use a variable, as variables do instantly change (unlike signals)
     -- We want it instantly change as there're many chances for it to change and we want to make sure speed calculation 
     -- use the most upto date data
   begin
@@ -65,9 +67,9 @@ begin
       A_prev <= '0';
       B_sync <= (others => '0');
       B_prev <= '0';
-      cnt    := 0;
+      cnt := 0;
       sample_timer <= 0;
-      speed_reg <= (others => '0');
+      speed_reg    <= (others => '0');
     elsif rising_edge(clk) then
       A_sync <= A_sync(0) & A;
       A_prev <= A_sync(1);
@@ -77,14 +79,14 @@ begin
         cnt := cnt + 1;
       end if;
       if B_edge = '1' then
-        cnt := cnt +1;
+        cnt := cnt + 1;
       end if;
       if clock_1KHz = '1' then
         if sample_timer < SAMPLE_TIME then
           sample_timer <= sample_timer + 1;
         else
           sample_timer <= 0;
-          speed_reg <= to_unsigned((cnt * CONSTANT_SPEED) / 1024, 7);
+          speed_reg    <= to_unsigned((cnt * CONSTANT_SPEED) / 1024, 7);
           cnt := 0;
         end if;
       end if;

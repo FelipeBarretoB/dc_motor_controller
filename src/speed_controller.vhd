@@ -27,9 +27,7 @@ entity SpeedController is
     IN1          : out std_logic; -- Motor driver input 1,
     IN2          : out std_logic; -- Motor driver input 2
     -- 00 = stop, 01 = forward, 10 = backward
-    duty_leds    : out std_logic_vector(9 downto 0) -- duty cycle visualizer
-
-
+    duty_leds : out std_logic_vector(9 downto 0) -- duty cycle visualizer
   );
 
 end SpeedController;
@@ -146,19 +144,39 @@ begin
     end if;
   end process;
 
-process(duty_cycle)
+  process (duty_cycle)
   begin
     duty_leds <= (others => '0');
-    if duty_cycle > 0                      then duty_leds(0) <= '1'; end if; -- > 0%  (PI activo)
-    if duty_cycle >= (PWM_PERIOD * 1) / 10 then duty_leds(1) <= '1'; end if; -- >= 10% (500)
-    if duty_cycle >= (PWM_PERIOD * 2) / 10 then duty_leds(2) <= '1'; end if; -- >= 20% (1000)
-    if duty_cycle >= (PWM_PERIOD * 3) / 10 then duty_leds(3) <= '1'; end if; -- >= 30% (1500)
-    if duty_cycle >= (PWM_PERIOD * 4) / 10 then duty_leds(4) <= '1'; end if; -- >= 40% (2000)
-    if duty_cycle >= (PWM_PERIOD * 5) / 10 then duty_leds(5) <= '1'; end if; -- >= 50% (2500)
-    if duty_cycle >= (PWM_PERIOD * 6) / 10 then duty_leds(6) <= '1'; end if; -- >= 60% (3000)
-    if duty_cycle >= (PWM_PERIOD * 7) / 10 then duty_leds(7) <= '1'; end if; -- >= 70% (3500)
-    if duty_cycle >= (PWM_PERIOD * 8) / 10 then duty_leds(8) <= '1'; end if; -- >= 80% (4000)
-    if duty_cycle >= (PWM_PERIOD * 9) / 10 then duty_leds(9) <= '1'; end if; -- >= 90% (4500)
+    if duty_cycle > 0 then
+      duty_leds(0) <= '1';
+    end if; -- > 0%  (PI activo)
+    if duty_cycle >= (PWM_PERIOD * 1) / 10 then
+      duty_leds(1) <= '1';
+    end if; -- >= 10% (500)
+    if duty_cycle >= (PWM_PERIOD * 2) / 10 then
+      duty_leds(2) <= '1';
+    end if; -- >= 20% (1000)
+    if duty_cycle >= (PWM_PERIOD * 3) / 10 then
+      duty_leds(3) <= '1';
+    end if; -- >= 30% (1500)
+    if duty_cycle >= (PWM_PERIOD * 4) / 10 then
+      duty_leds(4) <= '1';
+    end if; -- >= 40% (2000)
+    if duty_cycle >= (PWM_PERIOD * 5) / 10 then
+      duty_leds(5) <= '1';
+    end if; -- >= 50% (2500)
+    if duty_cycle >= (PWM_PERIOD * 6) / 10 then
+      duty_leds(6) <= '1';
+    end if; -- >= 60% (3000)
+    if duty_cycle >= (PWM_PERIOD * 7) / 10 then
+      duty_leds(7) <= '1';
+    end if; -- >= 70% (3500)
+    if duty_cycle >= (PWM_PERIOD * 8) / 10 then
+      duty_leds(8) <= '1';
+    end if; -- >= 80% (4000)
+    if duty_cycle >= (PWM_PERIOD * 9) / 10 then
+      duty_leds(9) <= '1';
+    end if; -- >= 90% (4500)
   end process;
 
 end Behavioral;

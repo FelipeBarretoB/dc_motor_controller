@@ -4,3 +4,9 @@
 .Xil/
 vivado/*
 !vivado/*.xpr
+# TerosHDL / GHDL simulation artifacts
+sim_build/
+*.ghw
+*.vcd
+*.cf
+ondas.json
