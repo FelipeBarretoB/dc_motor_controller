@@ -15,7 +15,7 @@ entity RotaryEncController is
     cnt1          : out UNSIGNED(3 downto 0) := (others => '0');
     cnt2          : out UNSIGNED(3 downto 0) := (others => '0');
     cnt_sum       : out UNSIGNED(6 downto 0) := (others => '0'); -- Wanted speed of the motor, which is the sum of cnt1 and cnt2. This is used to control the speed of the motor. Not signed
-    cnt_dir       : out SIGNED(8 downto 0)   := (others => '0'); -- Wanted speed of the motor, signed, to determine the direction.
+    --cnt_dir       : out SIGNED(8 downto 0)   := (others => '0'); -- Wanted speed of the motor, signed, to determine the direction.
     positiveValue : out std_logic
   );
 end RotaryEncController;
@@ -47,7 +47,7 @@ begin
   cnt1          <= cnt1_reg;
   cnt2          <= cnt2_reg;
   cnt_sum       <= resize(cnt2_reg * 10 + cnt1_reg, 7);
-  cnt_dir       <= cnt_dir_reg;
+  --cnt_dir       <= cnt_dir_reg;
   positiveValue <= dir;
 
   -- Main sequential process: synchronization, debouncing, and BCD up/down counting

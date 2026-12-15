@@ -4,7 +4,7 @@ use IEEE.NUMERIC_STD.all;
 
 entity SpeedController is
   generic (
-    SAMPLE_TIME : integer := 99; -- counter to 100ms using the 1kHz clock. We use this to know when a new sample of speed is available.
+    SAMPLE_TIME : integer := 49; -- counter to 50ms using the 1kHz clock. We use this to know when a new sample of speed is available.
     PWM_PERIOD  : integer := 5000; -- Another counter to 20kHz using the 100MHz clock. We use this to generate the PWM signal. It is also used to get the maximum value of the duty cycle.
 
     -- To choose the values for KP and KI we used the following reasoning.
@@ -22,10 +22,13 @@ entity SpeedController is
     wanted_speed : in UNSIGNED(6 downto 0); -- The value we get from the rotary encoder
     clk1kHz      : in std_logic; -- 1kHz clock pulse to sample the speed
     direction    : in std_logic; -- '1' for forward, '0' for backward
+    currentdir   : out std_logic; -- '1' for forward, '0' for backward
     PWM          : out std_logic;
     IN1          : out std_logic; -- Motor driver input 1,
-    IN2          : out std_logic -- Motor driver input 2
-    -- 00 = stop, 01 = forward, 10 = backward, 11 = hardbreak
+    IN2          : out std_logic; -- Motor driver input 2
+    -- 00 = stop, 01 = forward, 10 = backward
+    duty_leds    : out std_logic_vector(9 downto 0) -- duty cycle visualizer
+
 
   );
 
@@ -40,6 +43,8 @@ architecture Behavioral of SpeedController is
   signal current_direction : std_logic                         := '1'; -- '1' for forward, '0' for backward. This is used to determine if we can change the direction of the motor.
   -- We don't want to instantly change the direction of the motor as it might damage the motor. So, we need to stop the motor first before changing the direction.
 begin
+
+  currentdir <= current_direction;
 
   process (clk, reset)
     -- Unlike signals, variables change immediately, so we can use them to do calculations in the same clock cycle.
@@ -139,6 +144,21 @@ begin
         PWM <= '0';
       end if;
     end if;
+  end process;
+
+process(duty_cycle)
+  begin
+    duty_leds <= (others => '0');
+    if duty_cycle > 0                      then duty_leds(0) <= '1'; end if; -- > 0%  (PI activo)
+    if duty_cycle >= (PWM_PERIOD * 1) / 10 then duty_leds(1) <= '1'; end if; -- >= 10% (500)
+    if duty_cycle >= (PWM_PERIOD * 2) / 10 then duty_leds(2) <= '1'; end if; -- >= 20% (1000)
+    if duty_cycle >= (PWM_PERIOD * 3) / 10 then duty_leds(3) <= '1'; end if; -- >= 30% (1500)
+    if duty_cycle >= (PWM_PERIOD * 4) / 10 then duty_leds(4) <= '1'; end if; -- >= 40% (2000)
+    if duty_cycle >= (PWM_PERIOD * 5) / 10 then duty_leds(5) <= '1'; end if; -- >= 50% (2500)
+    if duty_cycle >= (PWM_PERIOD * 6) / 10 then duty_leds(6) <= '1'; end if; -- >= 60% (3000)
+    if duty_cycle >= (PWM_PERIOD * 7) / 10 then duty_leds(7) <= '1'; end if; -- >= 70% (3500)
+    if duty_cycle >= (PWM_PERIOD * 8) / 10 then duty_leds(8) <= '1'; end if; -- >= 80% (4000)
+    if duty_cycle >= (PWM_PERIOD * 9) / 10 then duty_leds(9) <= '1'; end if; -- >= 90% (4500)
   end process;
 
 end Behavioral;

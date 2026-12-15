@@ -10,6 +10,7 @@ entity DisplayController is
     cnt1_motor    : in UNSIGNED(3 downto 0) := (others => '0');
     cnt2_motor    : in UNSIGNED(3 downto 0) := (others => '0');
     positiveValue : in std_logic;
+    currentdir    : in std_logic;
     clock_1kHz    : in std_logic;
     AN            : out std_logic_vector (7 downto 0); -- 7-segment anodes (active-low)
     seg           : out std_logic_vector (7 downto 0) -- 7-segment cathodes + DP (active-low)
@@ -19,7 +20,7 @@ end DisplayController;
 architecture Behavioral of DisplayController is
 
   -- Internal 7-segment decoded patterns
-  signal seg1, seg2, seg3, seg5, seg6 : std_logic_vector(7 downto 0) := (others => '1');
+  signal seg1, seg2, seg3, seg5, seg6, seg7 : std_logic_vector(7 downto 0) := (others => '1');
 
   -- Clock divider signals for display multiplexing
   signal clk_sel : UNSIGNED(2 downto 0) := (others => '0');
@@ -106,6 +107,15 @@ begin
       seg3 <= "11111111";
     end if;
   end process;
+  
+  process (currentdir)
+  begin
+    if currentdir /= '1' then
+      seg7 <= "10111111";
+    else
+      seg7 <= "11111111";
+    end if;
+  end process;
 
   -- Clock divider for 7-segment display multiplexing (~1 kHz)
   process (clk, reset)
@@ -120,7 +130,7 @@ begin
   end process;
 
   -- Display multiplexer (switches active digit and segment data)
-  process (clk_sel, seg1, seg2, seg3)
+  process (clk_sel, seg1, seg2, seg3, seg7)
   begin
     case clk_sel is
       when "000" =>
@@ -142,7 +152,7 @@ begin
         seg <= seg6; -- Output tens digit to segments
         AN  <= "11011111"; -- Enable second display (AN1)
       when "110" =>
-        seg <= seg3;
+        seg <= seg7;
         AN  <= "10111111";
       when "111" =>
         seg <= "10101111";
