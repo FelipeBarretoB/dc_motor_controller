@@ -17,16 +17,16 @@ architecture Behavioral of MotorController_tb is
   signal Am    : std_logic := '0';
   signal Bm    : std_logic := '0';
 
-  -- Outputs from MotorController
+  -- Outputs from MotorController (PWM is now modulated directly on IN1/IN2)
   signal AN  : std_logic_vector(7 downto 0);
-  signal LED : std_logic_vector(8 downto 0);
+  signal LED : std_logic_vector(9 downto 0);
   signal seg : std_logic_vector(7 downto 0);
-  signal PWM : std_logic;
   signal IN1 : std_logic;
   signal IN2 : std_logic;
 
-  -- Simulated physical state of the FIT0185 motor (visible in the waveform viewer)
+  -- Simulated physical state & effective bridge duty (visible in the waveform viewer)
   signal motor_rpm : real := 0.0;
+  signal duty_pct  : real := 0.0; -- -100.0% (reverse) to +100.0% (forward)
 
 begin
 
@@ -42,7 +42,6 @@ begin
       AN    => AN,
       LED   => LED,
       seg   => seg,
-      PWM   => PWM,
       IN1   => IN1,
       IN2   => IN2
     );
@@ -50,36 +49,39 @@ begin
   -- 1. 100 MHz clock generator
   clk <= not clk after CLK_PERIOD / 2;
 
-  -- 2. DC motor physical model (calculates RPM based on PWM, IN1, IN2, and inertia)
+  -- 2. DC motor + L6205 H-bridge physical model (Slow Decay truth table, EN = '1')
   motor_dynamics_proc : process
-    variable high_ticks : integer := 0;
+    variable fwd_ticks  : integer := 0;
+    variable rev_ticks  : integer := 0;
     variable duty       : real    := 0.0;
     variable target_rpm : real    := 0.0;
   begin
-    high_ticks := 0;
-    -- Measure actual PWM duty cycle over 1 ms (100,000 clock cycles)
+    fwd_ticks := 0;
+    rev_ticks := 0;
+
+    -- Sample IN1/IN2 over 1 ms (100,000 clock cycles = 20 exact PWM periods at 20 kHz)
     for i in 1 to 100_000 loop
       wait until rising_edge(clk);
-      if PWM = '1' then
-        high_ticks := high_ticks + 1;
+      if IN1 = '1' and IN2 = '0' then
+        fwd_ticks := fwd_ticks + 1; -- OUT1=Vs, OUT2=GND (+Vs)
+      elsif IN1 = '0' and IN2 = '1' then
+        rev_ticks := rev_ticks + 1; -- OUT1=GND, OUT2=Vs (-Vs)
       end if;
+      -- ("00" = GND/GND and "11" = Vs/Vs apply 0 V differential -> add 0)
     end loop;
 
-    duty := real(high_ticks) / 100_000.0;
+    -- Net average duty cycle (-1.0 to +1.0)
+    duty     := real(fwd_ticks - rev_ticks) / 100_000.0;
+    duty_pct <= duty * 100.0;
 
-    if IN1 = '1' and IN2 = '0' then
-      target_rpm := 83.0 * duty;  -- Forward rotation (max ~83 RPM)
-    elsif IN1 = '0' and IN2 = '1' then
-      target_rpm := -83.0 * duty; -- Reverse rotation
-    else
-      target_rpm := 0.0;          -- Coasting / free-wheel ("00")
-    end if;
+    -- Target speed proportional to average voltage across the motor (max ~83 RPM)
+    target_rpm := 83.0 * duty;
 
     -- Simulate mechanical inertia of the rotor and gearbox
     motor_rpm <= motor_rpm + 0.025 * (target_rpm - motor_rpm);
   end process;
 
-  -- 3. Virtual motor encoder generator (524 pulses/rev on channel A)
+  -- 3. Virtual motor encoder generator (524 pulses/rev 1x; 2096 edges/rev 4x quadrature)
   motor_encoder_proc : process
     variable half_period : time;
   begin
@@ -132,11 +134,11 @@ begin
 
     -- Test 1: Turn knob 15 steps clockwise (+15 RPM)
     turn_rotary(clicks => 15, clockwise => true);
-    wait for 3200 ms; -- Wait for 8 PI cycles to act and accelerate the motor
+    wait for 3200 ms; -- 64 PI cycles (at 50 ms/cycle) to accelerate and settle
 
     -- Test 2: Abrupt reversal to -15 RPM (30 steps counter-clockwise)
     turn_rotary(clicks => 30, clockwise => false);
-    wait for 3200 ms; -- Observe coasting deceleration down to 0 RPM and reverse startup
+    wait for 3200 ms; -- Observe deceleration down to 0 RPM and reverse startup
 
     wait;
   end process;

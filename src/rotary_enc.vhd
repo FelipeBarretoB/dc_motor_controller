@@ -33,21 +33,15 @@ architecture Behavioral of RotaryEncController is
   -- Internal BCD counter registers (0 to 9)
   signal cnt1_reg    : UNSIGNED(3 downto 0) := (others => '0'); -- This is the units digit of the counter, which goes from 0 to 9
   signal cnt2_reg    : UNSIGNED(3 downto 0) := (others => '0'); -- This is the tens digit of the counter, which goes from 0 to 8
-  signal cnt_sum_reg : SIGNED(8 downto 0)   := (others => '0'); -- Sum of the counters so like: cnt_sum = cnt2_reg * 10 + cnt1_reg. 
-  signal cnt_dir_reg : SIGNED(8 downto 0)   := (others => '0'); -- cnt_sum with either a negative or positive value. We need this as this will be the expected speed of the dc motor
-
+ 
 begin
   -- Detect a clean rising edge on A at each debounced sampling tick
   step_en <= '1' when (deb_count = DEBOUNCE_LIMIT - 1 and A_sync(1) = '1' and A_prev = '0') else
     '0';
-  cnt_sum_reg <= signed ('0' & (cnt2_reg * 10 + cnt1_reg)); -- we sum the values, so we can later use them in the speed controller
-  cnt_dir_reg <= - cnt_sum_reg when dir = '0' else
-    cnt_sum_reg;
 
   cnt1    <= cnt1_reg;
   cnt2    <= cnt2_reg;
   cnt_sum <= resize(cnt2_reg * 10 + cnt1_reg, 7);
-  --cnt_dir       <= cnt_dir_reg;
   positiveValue <= dir;
 
   -- Main sequential process: synchronization, debouncing, and BCD up/down counting

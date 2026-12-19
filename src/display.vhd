@@ -130,7 +130,7 @@ begin
   end process;
 
   -- Display multiplexer (switches active digit and segment data)
-  process (clk_sel, seg1, seg2, seg3, seg7)
+  process (clk_sel, seg1, seg2, seg3, seg5, seg6, seg7)
   begin
     case clk_sel is
       when "000" =>
