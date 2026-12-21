@@ -9,15 +9,16 @@ entity MotorEncController is
     -- lower to e.g. 5 for fast testbench simulations)
     GLITCH_LIMIT : integer := 500;
 
-    -- At first we tried 524 rising edges of A = 1 rev, which was too coarse
-    -- (for example, 15 RPM could not be represented and jumped from 14 to 16).
-    -- Using both rising and falling edges of A and B gives 4x quadrature: 2096 counts/rev.
+    -- Encoder resolution: 2096 rising edges/rev on channel A alone.
+    -- Using both rising and falling edges of A and B (4x quadrature decoding)
+    -- gives 2096 * 4 = 8384 counts/rev.
     --
-    -- To avoid an expensive hardware division by 2096, we precompute the scale factor
+    -- To avoid an expensive hardware division by 8384, we precompute the scale factor
     -- and multiply by 1024 so the final division by 1024 is just a power-of-2 bit shift:
-    --   For a 50 ms window  (SAMPLE_TIME = 49): (1200 / 2096) * 1024 = 586.26 -> 586
-    --   For a 100 ms window (SAMPLE_TIME = 99): ( 600 / 2096) * 1024 = 293.13 -> 293
-    -- Note: 586 / 1024 = 0.5723 RPM per count. If SAMPLE_TIME changes, update this too.
+    --   RPM = counts * (60 s / (window_s * 8384))
+    --   For a 50 ms window  (SAMPLE_TIME = 49): (1200 / 8384) * 1024 = 146.56 -> 147
+    --   For a 100 ms window (SAMPLE_TIME = 99): ( 600 / 8384) * 1024 =  73.28 ->  73
+    -- Note: 147 / 1024 = 0.14355 RPM per count. If SAMPLE_TIME changes, update this too.
     CONSTANT_SPEED : integer := 147;
 
     -- Number of 1 kHz ticks per measurement window: 0 to 49 = 50 ticks = 50 ms
@@ -52,6 +53,10 @@ architecture Behavioral of MotorEncController is
 
   signal sample_timer : integer range 0 to SAMPLE_TIME := 0;
 
+  -- Pipeline registers to break the critical path between cnt and speed_reg
+  signal cnt_latched : integer range 0 to 1023 := 0;
+  signal calc_speed  : std_logic := '0';
+
   -- 7 bits hold 0 to 127 RPM, which covers the FIT0185 motor's ~83 RPM no-load max
   signal speed_reg : UNSIGNED(6 downto 0) := (others => '0');
 
@@ -59,12 +64,10 @@ begin
 
   process (clk, reset)
     -- Signed counter so quadrature bounces (+1 then -1) cancel out instead of inflating RPM.
-    -- At 83 RPM with 2096 counts/rev, max counts are ~145 in 50 ms (~290 in 100 ms);
-    -- -511 to 511 safely covers both window sizes.
+    -- -1023 to 1023 safely prevents overflow in both 50 ms and 100 ms sampling windows.
     variable cnt        : integer range -1023 to 1023 := 0;
     variable curr_state : std_logic_vector(1 downto 0);
     variable transition : std_logic_vector(3 downto 0);
-    variable mag_cnt    : integer range 0 to 1023;
     variable rpm_calc   : integer;
   begin
     if reset = '0' then
@@ -77,6 +80,8 @@ begin
       prev_state   <= (others => '0');
       cnt          := 0;
       sample_timer <= 0;
+      cnt_latched  <= 0;
+      calc_speed   <= '0';
       speed_reg    <= (others => '0');
     elsif rising_edge(clk) then
       -- 1. Synchronize external encoder channels to the 100 MHz clock
@@ -128,21 +133,28 @@ begin
       prev_state <= curr_state;
 
       -- 5. Sampling window controlled by the 1 kHz enable pulse (50 ms default)
+      -- Stage 1: latch the pulse count magnitude and trigger RPM calculation next cycle
       if clock_1kHz = '1' then
         if sample_timer < SAMPLE_TIME then
           sample_timer <= sample_timer + 1;
         else
           sample_timer <= 0;
           -- Take magnitude so reverse rotation still outputs positive RPM
-          mag_cnt  := abs(cnt);
-          rpm_calc := (mag_cnt * CONSTANT_SPEED) / 1024;
-          -- Clamp to 127 to prevent overflow into the 7-bit unsigned register
-          if rpm_calc > 127 then
-            speed_reg <= to_unsigned(127, 7);
-          else
-            speed_reg <= to_unsigned(rpm_calc, 7);
-          end if;
-          cnt := 0;
+          cnt_latched <= abs(cnt);
+          calc_speed  <= '1';
+          cnt         := 0;
+        end if;
+      end if;
+
+      -- Stage 2: compute RPM from the registered count (runs 1 clock cycle later)
+      if calc_speed = '1' then
+        calc_speed <= '0';
+        rpm_calc   := (cnt_latched * CONSTANT_SPEED) / 1024;
+        -- Clamp to 127 to prevent overflow into the 7-bit unsigned register
+        if rpm_calc > 127 then
+          speed_reg <= to_unsigned(127, 7);
+        else
+          speed_reg <= to_unsigned(rpm_calc, 7);
         end if;
       end if;
     end if;

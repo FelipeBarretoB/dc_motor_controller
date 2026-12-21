@@ -10,19 +10,22 @@ architecture Behavioral of MotorController_tb is
   constant CLK_PERIOD : time := 10 ns; -- 100 MHz system clock on the Nexys A7
 
   -- Inputs to MotorController
-  signal clk   : std_logic := '0';
-  signal reset : std_logic := '0';
-  signal A     : std_logic := '0';
-  signal B     : std_logic := '0';
-  signal Am    : std_logic := '0';
-  signal Bm    : std_logic := '0';
+  signal clk     : std_logic := '0';
+  signal reset   : std_logic := '0';
+  signal A       : std_logic := '0';
+  signal B       : std_logic := '0';
+  signal Am      : std_logic := '0';
+  signal Bm      : std_logic := '0';
+  signal vaux3_p : std_logic := '0'; -- Driven via design.txt in Vivado (or stub in GHDL)
+  signal vaux3_n : std_logic := '0'; -- Ground reference for unipolar mode
 
   -- Outputs from MotorController (PWM is now modulated directly on IN1/IN2)
-  signal AN  : std_logic_vector(7 downto 0);
-  signal LED : std_logic_vector(9 downto 0);
-  signal seg : std_logic_vector(7 downto 0);
-  signal IN1 : std_logic;
-  signal IN2 : std_logic;
+  signal AN       : std_logic_vector(7 downto 0);
+  signal LED      : std_logic_vector(9 downto 0);
+  signal seg      : std_logic_vector(7 downto 0);
+  signal oc_fault : std_logic_vector(1 downto 0);
+  signal IN1      : std_logic;
+  signal IN2      : std_logic;
 
   -- Simulated physical state & effective bridge duty (visible in the waveform viewer)
   signal motor_rpm : real := 0.0;
@@ -33,17 +36,20 @@ begin
   -- Direct instantiation of the Top module
   DUT : entity work.MotorController
     port map(
-      clk   => clk,
-      reset => reset,
-      A     => A,
-      B     => B,
-      Am    => Am,
-      Bm    => Bm,
-      AN    => AN,
-      LED   => LED,
-      seg   => seg,
-      IN1   => IN1,
-      IN2   => IN2
+      clk      => clk,
+      reset    => reset,
+      A        => A,
+      B        => B,
+      Am       => Am,
+      Bm       => Bm,
+      vaux3_p  => vaux3_p,
+      vaux3_n  => vaux3_n,
+      AN       => AN,
+      LED      => LED,
+      seg      => seg,
+      oc_fault => oc_fault,
+      IN1      => IN1,
+      IN2      => IN2
     );
 
   -- 1. 100 MHz clock generator
